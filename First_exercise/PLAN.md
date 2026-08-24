@@ -1,5 +1,16 @@
 # Digital Twin Assembly-Line Simulation
 
+## Implementation Status
+
+The MVP is implemented through Step 7. The application includes a React/Vite frontend, a TypeScript/Express backend, deterministic simulation and recommendation services, SQLite scenario persistence, responsive visualizations, API-backed scenario management, and a Playwright happy-path test.
+
+Verified commands:
+
+- `npm test`: 16 unit and API tests pass.
+- `npm run test:e2e`: 1 browser test passes.
+- `npm run lint`: passes.
+- `npm run build`: frontend and backend builds pass.
+
 ## Project Overview
 
 ### Problem Statement
@@ -25,7 +36,7 @@ A single, transparent simulation view turns a small set of operational inputs in
 - Run a deterministic simulation in the browser.
 - Calculate throughput, capacity, utilization, production loss, and basic efficiency KPIs.
 - Identify the primary bottleneck and rank stations by constraint severity.
-- Save a small set of named scenarios in application state.
+- Save named scenarios through the backend using SQLite persistence.
 - Compare two or more scenarios in a table and chart.
 - Generate rule-based recommendations.
 - Provide validation messages for invalid or unsafe inputs.
@@ -182,7 +193,9 @@ Use a lightweight client-side architecture:
 - **Vite:** fast development server and production build.
 - **Recharts:** line/bar charts for KPI and scenario comparison views.
 - **Simulation engine:** pure TypeScript functions under a domain/simulation module, independent of React.
-- **State:** React state or a small context for the active scenario and saved scenarios; no backend for the MVP.
+- **State:** React state manages the active draft and result; the Express API and SQLite repository persist saved scenarios.
+- **Backend:** Express endpoints validate requests with Zod, run simulations, and provide scenario CRUD operations.
+- **API client:** The frontend calls `/api/simulations` and `/api/scenarios` through the Vite development proxy.
 
 ```mermaid
 flowchart LR
@@ -227,8 +240,9 @@ Displays the top three rule-based recommendations, priority, affected station, r
 5. The engine calculates effective time, station capacities, line throughput, utilization, baseline capacity, and loss.
 6. Result mapping produces KPI objects, bottleneck details, and rule-based recommendations.
 7. React renders the result in cards, the station visualization, and Recharts.
-8. Saving stores the scenario snapshot and result in local state for comparison.
-9. The comparison view calculates deltas from saved results without rerunning unrelated scenarios.
+8. Saving sends the scenario snapshot to the API, which validates, simulates, and persists it in SQLite.
+9. On mount, the frontend hydrates saved scenarios from the API; rename and delete actions are also API-backed.
+10. The comparison view calculates deltas from saved results without rerunning unrelated scenarios.
 
 ## Development Phases
 
@@ -237,10 +251,11 @@ Displays the top three rule-based recommendations, priority, affected station, r
 3. **Simulation Engine:** Implement pure calculations, bottleneck logic, loss rules, and recommendations.
 4. **UI Development:** Build dashboard, configuration panel, validation, run/save actions, and KPI cards.
 5. **Visualization:** Add responsive station visualization and Recharts capacity/utilization chart.
-6. **Scenario Comparison:** Add scenario naming, local state storage, selection, KPI deltas, and comparison chart.
+6. **Scenario Comparison:** Add scenario naming, selection, KPI deltas, comparison chart, and API persistence.
 7. **Recommendations:** Implement and connect deterministic recommendation rules.
 8. **Testing:** Test calculations, boundary cases, validation, and the primary user flow.
-9. **Demo Preparation:** Seed a compelling baseline, prepare an improvement scenario, polish labels, and rehearse the five-minute flow.
+9. **Backend Integration:** Add Express routes, Zod validation, SQLite persistence, API client, and frontend proxy.
+10. **Demo Preparation:** Seed a compelling baseline, prepare an improvement scenario, polish labels, and rehearse the five-minute flow.
 
 ## GitHub Copilot Usage Strategy
 
@@ -299,13 +314,13 @@ Use hand-worked fixtures such as two stations with cycle times of 30 and 60 seco
 
 | Risk | Mitigation |
 |---|---|
-| Scope becomes too large. | Prioritize one dashboard, pure deterministic engine, local state, and one comparison path; defer integrations. |
+| Scope becomes too large. | Prioritize one dashboard, deterministic engine, SQLite API, and one comparison path; defer integrations. |
 | Formula interpretation is challenged. | Show formulas and assumptions in the UI or a compact assumptions section; verify fixtures manually. |
 | Results look precise despite simplified assumptions. | Label output as an estimate and distinguish modeled loss from batch-size cap. |
 | Copilot generates incorrect business logic. | Supply explicit formulas, review every calculation, and require known-value tests. |
 | Invalid inputs produce misleading KPIs. | Centralize validation, disable simulation on errors, and test boundary values. |
 | Chart or layout fails on small screens. | Use responsive layout constraints and test desktop and mobile widths before demo. |
-| Scenario state is lost on refresh. | Accept this as an MVP limitation and make it explicit; prioritize demo reliability within one session. |
+| SQLite file is unavailable or corrupted. | Keep the repository interface isolated, validate at the API boundary, and document the configured database path and backup strategy. |
 | No real production data is available. | Use a documented representative fixture and clearly label it as sample data. |
 
 ## Success Metrics

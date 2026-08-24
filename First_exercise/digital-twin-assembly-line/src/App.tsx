@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Activity, Check, Factory } from 'lucide-react'
 import './App.css'
 import AssemblyLineVisualization from './components/AssemblyLineVisualization'
@@ -10,7 +10,7 @@ import SimulationCharts from './components/SimulationCharts'
 import { defaultAssemblyLine } from './data/defaultAssemblyLine'
 import { demoBaselineScenario, demoImprovementScenario } from './data/demoScenarios'
 import type { AssemblyLine, SavedScenario, SimulationResult } from './models/domain'
-import { simulateScenario } from './services/simulationEngine'
+import { apiClient } from './services/apiClient'
 
 const cloneLine = (line: AssemblyLine): AssemblyLine => ({
   ...line,
@@ -34,17 +34,30 @@ function App() {
   const [candidateId, setCandidateId] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [notice, setNotice] = useState('')
+  const [loading, setLoading] = useState(false)
 
-  const runSimulation = () => {
+  useEffect(() => {
+    apiClient.listScenarios().then((scenarios) => {
+      setSavedScenarios(scenarios)
+      const baseline = scenarios.find((scenario) => scenario.isBaseline)
+      setBaselineId(baseline?.id ?? '')
+      setCandidateId(scenarios.find((scenario) => scenario.id !== baseline?.id)?.id ?? '')
+    }).catch(() => setNotice('Backend unavailable; start the API to sync scenarios'))
+  }, [])
+
+  const runSimulation = async () => {
+    setLoading(true)
     try {
-      const nextResult = simulateScenario(createScenario(cloneLine(line)))
+      const nextResult = await apiClient.runSimulation(createScenario(cloneLine(line)))
       setResult(nextResult)
       setErrors({})
       setNotice('Simulation completed')
     } catch (error) {
       setResult(null)
       setNotice('')
-      setErrors({ form: error instanceof Error ? error.message : 'Invalid configuration' })
+      setErrors({ form: error instanceof Error ? error.message : 'Simulation request failed' })
+    } finally {
+      setLoading(false)
     }
   }
 
@@ -62,9 +75,12 @@ function App() {
     setNotice('Sample line loaded')
   }
 
-  const loadDemo = () => {
-    const baselineResult = simulateScenario(demoBaselineScenario)
-    const improvementResult = simulateScenario(demoImprovementScenario)
+  const loadDemo = async () => {
+    setLoading(true)
+    const [baselineResult, improvementResult] = await Promise.all([
+      apiClient.runSimulation(demoBaselineScenario),
+      apiClient.runSimulation(demoImprovementScenario),
+    ])
     setLine(cloneLine(demoBaselineScenario.assemblyLine))
     setResult(baselineResult)
     setScenarioName(demoImprovementScenario.name)
@@ -76,40 +92,46 @@ function App() {
     setCandidateId(demoImprovementScenario.id)
     setErrors({})
     setNotice('Demo scenarios loaded')
+    setLoading(false)
   }
 
-  const saveScenario = () => {
+  const saveScenario = async () => {
     if (!result) {
       setNotice('Run a simulation before saving')
       return
     }
-    const id = `scenario-${Date.now()}`
-    const isBaseline = savedScenarios.length === 0
-    const savedScenario: SavedScenario = {
-      ...createScenario(cloneLine(line)),
-      id,
-      name: scenarioName.trim() || `Scenario ${savedScenarios.length + 1}`,
-      isBaseline,
-      result: { ...result, scenarioId: id },
+    try {
+      const scenario = createScenario(cloneLine(line))
+      const savedScenario = await apiClient.saveScenario(scenario, scenarioName.trim() || `Scenario ${savedScenarios.length + 1}`)
+      setSavedScenarios((current) => [...current, savedScenario])
+      if (savedScenarios.length === 0) setBaselineId(savedScenario.id)
+      else setCandidateId(savedScenario.id)
+      setNotice('Scenario saved')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Scenario save failed')
     }
-    setSavedScenarios((current) => [...current, savedScenario])
-    if (isBaseline) setBaselineId(id)
-    else setCandidateId(id)
-    setNotice('Scenario saved for this session')
   }
 
-  const renameScenario = (scenario: SavedScenario) => {
-    const nextName = window.prompt('Enter a new scenario name', scenario.name)?.trim()
-    if (!nextName) return
-    setSavedScenarios((current) => current.map((item) => item.id === scenario.id ? { ...item, name: nextName } : item))
+  const renameScenario = async (id: string, name: string) => {
+    try {
+      const updated = await apiClient.renameScenario(id, name)
+      setSavedScenarios((current) => current.map((item) => item.id === id ? updated : item))
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Scenario rename failed')
+    }
   }
 
-  const deleteScenario = (id: string) => {
-    const remaining = savedScenarios.filter((scenario) => scenario.id !== id)
-    setSavedScenarios(remaining)
-    if (baselineId === id) setBaselineId(remaining[0]?.id ?? '')
-    if (candidateId === id) setCandidateId(remaining.find((scenario) => scenario.id !== baselineId)?.id ?? '')
-    setNotice('Scenario deleted')
+  const deleteScenario = async (id: string) => {
+    try {
+      await apiClient.deleteScenario(id)
+      const remaining = savedScenarios.filter((scenario) => scenario.id !== id)
+      setSavedScenarios(remaining)
+      if (baselineId === id) setBaselineId(remaining[0]?.id ?? '')
+      if (candidateId === id) setCandidateId(remaining.find((scenario) => scenario.id !== baselineId)?.id ?? '')
+      setNotice('Scenario deleted')
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Scenario delete failed')
+    }
   }
 
   return (
@@ -142,6 +164,7 @@ function App() {
           onChange={setLine}
           onScenarioNameChange={setScenarioName}
           onRun={runSimulation}
+          loading={loading}
           onReset={reset}
           onLoadSample={loadSample}
           onLoadDemo={loadDemo}

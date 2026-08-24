@@ -1,4 +1,5 @@
 import type { AssemblyLine, Recommendation, SimulationResult } from '../models/domain'
+import { AVAILABILITY_REVIEW_THRESHOLD_PCT, DOWNTIME_REVIEW_THRESHOLD_PCT } from './constants'
 
 export function generateRecommendations(line: AssemblyLine, result: SimulationResult): Recommendation[] {
   const recommendations: Recommendation[] = []
@@ -15,21 +16,21 @@ export function generateRecommendations(line: AssemblyLine, result: SimulationRe
     })
   }
 
-  line.stations.filter((station) => station.downtimePercent > 15).forEach((station) => {
+  line.stations.filter((station) => station.downtimePercent > DOWNTIME_REVIEW_THRESHOLD_PCT).forEach((station) => {
     recommendations.push({
       priority: 'medium',
       title: `Investigate ${station.name} maintenance losses`,
-      reason: `Downtime is ${station.downtimePercent}%, above the 15% review threshold.`,
+      reason: `Downtime is ${station.downtimePercent}%, above the ${DOWNTIME_REVIEW_THRESHOLD_PCT}% review threshold.`,
       stationId: station.id,
       dominantLossDriver: 'Downtime',
     })
   })
 
-  line.stations.filter((station) => station.availabilityPercent < 90).forEach((station) => {
+  line.stations.filter((station) => station.availabilityPercent < AVAILABILITY_REVIEW_THRESHOLD_PCT).forEach((station) => {
     recommendations.push({
       priority: 'medium',
       title: `Review ${station.name} resource availability`,
-      reason: `Availability is ${station.availabilityPercent}%, limiting effective production time.`,
+      reason: `Availability is ${station.availabilityPercent}%, below the ${AVAILABILITY_REVIEW_THRESHOLD_PCT}% review threshold.`,
       stationId: station.id,
       dominantLossDriver: 'Availability',
     })

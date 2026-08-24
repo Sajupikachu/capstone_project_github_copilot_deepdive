@@ -20,7 +20,7 @@ const request = async (path, options) => {
 export const apiClient = {
     listScenarios: () => request('/api/scenarios'),
     getScenario: (id) => request(`/api/scenarios/${id}`),
-    saveScenario: (scenario) => request('/api/scenarios', { method: 'POST', body: JSON.stringify(scenario) }),
+    saveScenario: (scenario, name) => request('/api/scenarios', { method: 'POST', body: JSON.stringify({ name, assemblyLine: scenario.assemblyLine, isBaseline: scenario.isBaseline }) }),
     renameScenario: (id, name) => request(`/api/scenarios/${id}`, { method: 'PUT', body: JSON.stringify({ name }) }),
     deleteScenario: (id) => request(`/api/scenarios/${id}`, { method: 'DELETE' }),
     runSimulation: (scenario) => request('/api/simulations', { method: 'POST', body: JSON.stringify({ scenario }) }),

@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, Play, Plus, RotateCcw, Save, Trash2, Upload } from 'lucide-react'
 import type { AssemblyLine, Station } from '../models/domain'
+import { useDebouncedCallback } from '../hooks/useDebouncedCallback'
 
 interface ConfigurationPanelProps {
   line: AssemblyLine
@@ -8,6 +9,7 @@ interface ConfigurationPanelProps {
   onChange: (line: AssemblyLine) => void
   onScenarioNameChange: (name: string) => void
   onRun: () => void
+  loading: boolean
   onReset: () => void
   onLoadSample: () => void
   onLoadDemo: () => void
@@ -23,7 +25,7 @@ const fieldLabels: Record<StationField, string> = {
   availabilityPercent: 'Availability (%)',
 }
 
-function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNameChange, onRun, onReset, onLoadSample, onLoadDemo, onSave }: ConfigurationPanelProps) {
+function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNameChange, onRun, loading, onReset, onLoadSample, onLoadDemo, onSave }: ConfigurationPanelProps) {
   const updateLine = (updates: Partial<AssemblyLine>) => onChange({ ...line, ...updates })
   const displayValue = (value: string | number) => typeof value === 'number' && Number.isNaN(value) ? '' : value
 
@@ -32,10 +34,12 @@ function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNa
     onChange({ ...line, stations: line.stations.map((station) => station.id === stationId ? { ...station, [field]: nextValue } : station) })
   }
 
+  const updateNumericStationField = useDebouncedCallback(updateStation)
+
   const addStation = () => {
     const stationNumber = line.stations.length + 1
     const newStation: Station = {
-      id: `station-${Date.now()}`,
+      id: `station-${crypto.randomUUID()}`,
       name: `Station ${stationNumber}`,
       sequence: stationNumber,
       cycleTimeSeconds: 45,
@@ -70,7 +74,7 @@ function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNa
         <label className="field"><span>Batch size</span><div className="input-with-unit"><input type="number" min="1" step="1" value={displayValue(line.batchSize)} onChange={(event) => updateLine({ batchSize: Number(event.target.value) })} aria-invalid={Boolean(errors.batchSize)} /><em>units</em></div>{errors.batchSize && <small className="field-error">{errors.batchSize}</small>}</label>
       </div>
 
-      <div className="station-heading"><div><h3>Stations</h3><p>Arrange each work center in production sequence.</p></div><button className="button button-secondary button-small" type="button" onClick={addStation}><Plus size={16} /> Add station</button></div>
+      <div className="station-heading"><div><h3>Stations</h3><p>Arrange each work center in production sequence.</p></div><button className="button button-secondary button-small" type="button" onClick={addStation} disabled={line.stations.length >= 20} title={line.stations.length >= 20 ? 'Maximum 20 stations allowed' : undefined}><Plus size={16} /> Add station</button></div>
       <div className="station-list">
         {line.stations.map((station, index) => (
           <div className="station-card" key={station.id}>
@@ -79,7 +83,7 @@ function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNa
               {(Object.keys(fieldLabels) as StationField[]).map((field) => (
                 <label className={field === 'name' ? 'field station-name-field' : 'field'} key={field}>
                   <span>{fieldLabels[field]}</span>
-                  <input type={field === 'name' ? 'text' : 'number'} min={field === 'name' ? undefined : '0'} max={field === 'name' || field === 'cycleTimeSeconds' ? undefined : '100'} step={field === 'name' ? undefined : '0.1'} value={displayValue(station[field])} onChange={(event) => updateStation(station.id, field, event.target.value)} aria-invalid={Boolean(errors[`station.${station.id}.${field}`])} />
+                  <input type={field === 'name' ? 'text' : 'number'} min={field === 'name' ? undefined : '0'} max={field === 'name' || field === 'cycleTimeSeconds' ? undefined : '100'} step={field === 'name' ? undefined : '0.1'} value={displayValue(station[field])} onChange={(event) => field === 'name' ? updateStation(station.id, field, event.target.value) : updateNumericStationField(station.id, field, event.target.value)} aria-invalid={Boolean(errors[`station.${station.id}.${field}`])} />
                   {errors[`station.${station.id}.${field}`] && <small className="field-error">{errors[`station.${station.id}.${field}`]}</small>}
                 </label>
               ))}
@@ -93,7 +97,7 @@ function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNa
         ))}
       </div>
 
-      <div className="panel-footer"><div className="secondary-actions"><button type="button" className="text-button" onClick={onLoadSample}><Upload size={15} /> Load sample</button><button type="button" className="text-button" onClick={onLoadDemo}><Upload size={15} /> Load demo</button><button type="button" className="text-button" onClick={onReset}><RotateCcw size={15} /> Reset</button><button type="button" className="text-button" onClick={onSave}><Save size={15} /> Save scenario</button></div><button type="button" className="button button-primary" onClick={onRun}><Play size={17} fill="currentColor" /> Run simulation</button></div>
+      <div className="panel-footer"><div className="secondary-actions"><button type="button" className="text-button" onClick={onLoadSample}><Upload size={15} /> Load sample</button><button type="button" className="text-button" onClick={onLoadDemo}><Upload size={15} /> Load demo</button><button type="button" className="text-button" onClick={onReset}><RotateCcw size={15} /> Reset</button><button type="button" className="text-button" onClick={onSave}><Save size={15} /> Save scenario</button></div><button type="button" className="button button-primary" onClick={onRun} disabled={loading}><Play size={17} fill="currentColor" /> {loading ? 'Running...' : 'Run simulation'}</button></div>
     </section>
   )
 }
