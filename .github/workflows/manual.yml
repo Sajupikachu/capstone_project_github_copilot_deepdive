@@ -1,7 +1,6 @@
 name: Test and build
 
-# Controls when the action will run. Workflow runs when manually triggered using the UI
-# or API.
+# Run for changes pushed to main and pull requests targeting main.
 on:
   push:
     branches: [main]
