@@ -1,8 +1,8 @@
 import cors from 'cors'
 import express, { type ErrorRequestHandler, type Request, type Response } from 'express'
 import { randomUUID } from 'node:crypto'
-import type { SavedScenario, SimulationScenario } from '../src/models/domain'
-import { simulateScenario } from '../src/services/simulationEngine'
+import type { SavedScenario, SimulationScenario } from '../frontend/src/models/domain'
+import { simulateScenario } from '../frontend/src/services/simulationEngine'
 import { InMemoryScenarioRepository, type ScenarioRepository } from './repositories/scenarioRepository'
 import { renameScenarioSchema, scenarioInputSchema, simulationRequestSchema } from './schemas'
 

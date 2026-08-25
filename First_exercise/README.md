@@ -28,18 +28,16 @@ A browser-based digital twin for estimating assembly-line throughput, identifyin
 
 ```text
 digital-twin-assembly-line/
-├── server/                 # Express API and SQLite repository
-├── src/
-│   ├── components/         # Dashboard, charts, scenario, and status views
-│   ├── data/               # Default and demo scenarios
-│   ├── hooks/              # React hooks
-│   ├── models/             # Shared domain interfaces
-│   ├── services/           # API client and business services
-│   └── tests/              # Simulation and scenario tests
-├── tests/e2e/              # Playwright browser tests and helpers
-├── PLAN.md                # Product and implementation plan
-├── tasks.md               # Execution roadmap
-└── BACKEND.md             # Backend API details
+├── instructions/           # Product, backend, testing, and workflow notes
+├── code/
+│   ├── frontend/
+│   │   ├── src/             # React application and shared simulation services
+│   │   ├── public/          # Static frontend assets
+│   │   └── index.html       # Vite entry document
+│   └── backend/             # Express API and SQLite repository
+└── testing/
+	├── tests/e2e/          # Playwright browser tests and helpers
+	└── results/             # Generated unit and browser test results
 ```
 
 ## Setup
@@ -85,7 +83,7 @@ The backend uses `scenarios.db` by default. Configure `PORT`, `DATABASE_PATH`, a
 - `DELETE /api/scenarios/:id` - delete a scenario
 - `POST /api/simulations` - run a simulation
 
-See [BACKEND.md](digital-twin-assembly-line/BACKEND.md) for request examples and error response details.
+See [BACKEND.md](digital-twin-assembly-line/instructions/BACKEND.md) for request examples and error response details.
 
 ## Testing
 
@@ -108,19 +106,19 @@ npm run lint
 npm run build
 ```
 
-The Playwright run writes detailed results to `results/test-report.txt`, including each unit/API and browser test case. Passing browser tests also include screenshot and video paths under `results/artifacts/`. These generated files are ignored by Git.
+The Playwright run writes detailed results to `testing/results/test-report.txt`, including each unit/API and browser test case. Passing browser tests also include screenshot and video paths under `testing/results/artifacts/`. These generated files are ignored by Git.
 
 ## Simulation Model
 
 The engine calculates effective production time using availability and downtime, then derives each station's capacity. Line throughput is constrained by the station with the lowest effective capacity. Completed output is rounded down to complete batches.
 
-The model is intentionally deterministic and excludes PLC/MES integrations, stochastic variation, buffers, scrap, rework, parallel routing, and labor constraints. See [MANUAL_VALIDATION.md](digital-twin-assembly-line/MANUAL_VALIDATION.md) for hand-calculated fixtures.
+The model is intentionally deterministic and excludes PLC/MES integrations, stochastic variation, buffers, scrap, rework, parallel routing, and labor constraints. See [MANUAL_VALIDATION.md](digital-twin-assembly-line/instructions/MANUAL_VALIDATION.md) for hand-calculated fixtures.
 
 ## Documentation
 
 - [Product plan](PLAN.md)
-- [Execution roadmap](digital-twin-assembly-line/tasks.md)
-- [Backend guide](digital-twin-assembly-line/BACKEND.md)
-- [Testing instructions](digital-twin-assembly-line/TESTING_INSTRUCTIONS.md)
-- [Manual validation](digital-twin-assembly-line/MANUAL_VALIDATION.md)
-- [Copilot evidence](digital-twin-assembly-line/COPILOT_EVIDENCE.md)
+- [Execution roadmap](digital-twin-assembly-line/instructions/tasks.md)
+- [Backend guide](digital-twin-assembly-line/instructions/BACKEND.md)
+- [Testing instructions](digital-twin-assembly-line/instructions/TESTING_INSTRUCTIONS.md)
+- [Manual validation](digital-twin-assembly-line/instructions/MANUAL_VALIDATION.md)
+- [Copilot evidence](digital-twin-assembly-line/instructions/COPILOT_EVIDENCE.md)

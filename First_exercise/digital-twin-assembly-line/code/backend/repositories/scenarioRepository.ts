@@ -1,4 +1,4 @@
-import type { SavedScenario } from '../../src/models/domain'
+import type { SavedScenario } from '../../frontend/src/models/domain'
 
 export interface ScenarioRepository {
   list(): SavedScenario[]

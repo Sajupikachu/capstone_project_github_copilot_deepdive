@@ -1,5 +1,5 @@
 import Database from 'better-sqlite3'
-import type { SavedScenario } from '../../src/models/domain'
+import type { SavedScenario } from '../../frontend/src/models/domain'
 import type { ScenarioRepository } from './scenarioRepository'
 
 export class SQLiteScenarioRepository implements ScenarioRepository {

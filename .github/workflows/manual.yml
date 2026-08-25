@@ -1,0 +1,37 @@
+name: Test and build
+
+# Run for changes pushed to main and pull requests targeting main.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# A workflow run is made up of one or more jobs that can run sequentially or in parallel
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+
+    # Steps represent a sequence of tasks that will be executed as part of the job
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: First_exercise/digital-twin-assembly-line/package-lock.json
+
+      - name: Install dependencies
+        working-directory: First_exercise/digital-twin-assembly-line
+        run: npm ci
+
+      - name: Run tests
+        working-directory: First_exercise/digital-twin-assembly-line
+        run: npm test
+
+      - name: Build application
+        working-directory: First_exercise/digital-twin-assembly-line
+        run: npm run build

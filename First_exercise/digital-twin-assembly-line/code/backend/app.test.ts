@@ -1,6 +1,6 @@
 import request from 'supertest'
 import { describe, expect, it } from 'vitest'
-import { defaultSimulationScenario } from '../src/data/defaultAssemblyLine'
+import { defaultSimulationScenario } from '../frontend/src/data/defaultAssemblyLine'
 import { createApp } from './app'
 
 const createTestApp = () => request(createApp())
