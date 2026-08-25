@@ -5,7 +5,15 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist', 'dist-server', 'node_modules'] },
+  {
+    ignores: [
+      'dist',
+      'code/frontend/dist',
+      'code/backend/dist-server',
+      'node_modules',
+      'testing/results',
+    ],
+  },
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {

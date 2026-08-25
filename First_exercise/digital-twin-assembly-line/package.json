@@ -6,14 +6,14 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && npm run build:server",
-    "build:server": "tsc -p server/tsconfig.json",
+    "build:server": "tsc -p code/backend/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run --reporter=default --reporter=json --outputFile=results/unit-test-report.json",
+    "test": "vitest run --reporter=default --reporter=json --outputFile=testing/results/unit-test-report.json",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "server": "tsx server/index.ts",
-    "server:dev": "tsx watch server/index.ts",
+    "server": "tsx code/backend/index.ts",
+    "server:dev": "tsx watch code/backend/index.ts",
     "preview": "vite preview"
   },
   "dependencies": {

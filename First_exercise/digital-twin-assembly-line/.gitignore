@@ -10,8 +10,10 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
-dist-server
-results
+code/frontend/dist
+code/backend/dist-server
+code/dist-server
+testing/results
 test-results
 scenarios.db
 *.local
