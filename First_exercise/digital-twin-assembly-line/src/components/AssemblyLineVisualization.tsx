@@ -34,8 +34,8 @@ function AssemblyLineVisualization({ line, result }: AssemblyLineVisualizationPr
           const details = statusDetails[status]
           const StatusIcon = details.icon
           return (
-            <div className="line-node-wrap" data-testid={`line-node-${station.id}`} key={station.id}>
-              <article className={`line-node node-${status}`}>
+            <div className="line-node-wrap" key={station.id}>
+              <article id={`line-node-${station.id}`} className={`line-node node-${status}`} data-testid={`line-node-${station.id}`}>
                 <div className="node-header"><span className="node-sequence">{String(index + 1).padStart(2, '0')}</span><StatusIcon size={17} /></div>
                 <h4>{station.name}</h4>
                 <span className="node-status">{details.label}</span>

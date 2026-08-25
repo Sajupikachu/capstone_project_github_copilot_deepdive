@@ -36,6 +36,18 @@ function App() {
   const [notice, setNotice] = useState('')
   const [loading, setLoading] = useState(false)
 
+  const handleStationFocus = (stationId: string | undefined) => {
+    const targetId = stationId ?? result?.bottleneckStationIds[0]
+    if (!targetId) return
+
+    const node = document.getElementById(`line-node-${targetId}`)
+    if (!node) return
+
+    node.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    node.classList.add('node-highlighted')
+    window.setTimeout(() => node.classList.remove('node-highlighted'), 1500)
+  }
+
   useEffect(() => {
     apiClient.listScenarios().then((scenarios) => {
       setSavedScenarios(scenarios)
@@ -181,7 +193,7 @@ function App() {
               <KpiCards line={line} result={result} />
               <AssemblyLineVisualization line={line} result={result} />
               <SimulationCharts line={line} result={result} />
-              <RecommendationPanel line={line} recommendations={result.recommendations} />
+              <RecommendationPanel line={line} recommendations={result.recommendations} onStationFocus={handleStationFocus} />
             </div>
           ) : (
             <div className="empty-results"><div className="empty-icon"><Activity size={22} /></div><h3>Ready when you are</h3><p>Configure the line, then run a simulation to see capacity, station status, and bottleneck results here.</p></div>
