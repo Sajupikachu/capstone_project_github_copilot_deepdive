@@ -1,0 +1,35 @@
+DIGITAL TWIN - ASSEMBLY-LINE SIMULATION
+Playwright End-to-End Test Report
+
+Suite total: 1 tests
+
+PASSED    runs a simulation, saves scenarios, and compares results (4.9s)
+          screenshot: /workspaces/github_copilot_deep_dive/First_exercise/digital-twin-assembly-line/results/artifacts/simulation-Core-simulation-dad38-narios-and-compares-results-chromium/test-finished-1.png
+          video: /workspaces/github_copilot_deep_dive/First_exercise/digital-twin-assembly-line/results/artifacts/simulation-Core-simulation-dad38-narios-and-compares-results-chromium/video.webm
+UNIT AND API TEST DETAILS
+
+PASSED    digital twin API returns a healthy status (0.0s)
+PASSED    digital twin API runs a valid simulation through the API (0.0s)
+PASSED    digital twin API rejects invalid simulation input at the API boundary (0.0s)
+PASSED    digital twin API supports scenario create, list, rename, retrieve, and delete (0.0s)
+PASSED    digital twin API returns a consistent not-found error (0.0s)
+PASSED    scenario comparison and recommendations recommends maintenance and availability actions in priority order (0.0s)
+PASSED    scenario comparison and recommendations marks lower production loss as an improvement (0.0s)
+PASSED    simulation engine calculations calculates effective time and station capacity (0.0s)
+PASSED    simulation engine calculations calculates the normal operating case and KPIs (0.0s)
+PASSED    simulation engine calculations returns zero capacity for 100% downtime and zero availability (0.0s)
+PASSED    simulation engine calculations rejects a line with fewer than two stations (0.0s)
+PASSED    simulation engine calculations rejects invalid cycle time (0.0s)
+PASSED    simulation engine calculations identifies tied bottlenecks (0.0s)
+PASSED    simulation engine calculations rounds output down to complete batches (0.0s)
+PASSED    simulation engine calculations rejects invalid percentages and non-positive batch sizes (0.0s)
+PASSED    simulation engine calculations keeps zero-capacity results finite and marks the unavailable station (0.0s)
+
+
+Pass rate: [########################################] 17/17
+Total: 17
+Passed: 17
+Failed: 0
+Skipped: 0
+Duration: 7.2s
+ALL TESTS PASSED
