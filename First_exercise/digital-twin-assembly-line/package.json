@@ -9,7 +9,7 @@
     "build:server": "tsc -p server/tsconfig.json",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "test": "vitest run",
+    "test": "vitest run --reporter=default --reporter=json --outputFile=results/unit-test-report.json",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
     "server": "tsx server/index.ts",

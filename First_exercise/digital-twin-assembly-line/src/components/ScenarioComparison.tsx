@@ -25,7 +25,7 @@ function ScenarioComparison({ scenarios, baselineId, candidateId, onBaselineChan
     <div className="section-heading"><div><p className="eyebrow">What-if analysis</p><h2>Compare scenarios</h2></div><span className="field-note">{scenarios.length} saved</span></div>
     {scenarios.length < 2 ? <div className="comparison-empty"><p>Save a second simulation to compare baseline and improvement results.</p></div> : <>
       <div className="scenario-selectors"><ScenarioSelector scenarios={scenarios} value={baselineId} label="Baseline" onChange={onBaselineChange} /><ScenarioSelector scenarios={scenarios} value={candidateId} label="Candidate" onChange={onCandidateChange} /></div>
-      <div className="saved-scenarios">{scenarios.map((scenario) => <ScenarioRow scenario={scenario} onRename={onRename} onDelete={onDelete} key={scenario.id} />)}</div>
+      <div className="saved-scenarios" data-testid="saved-scenarios">{scenarios.map((scenario) => <ScenarioRow scenario={scenario} onRename={onRename} onDelete={onDelete} key={scenario.id} />)}</div>
       {comparisons.length > 0 && <div className="comparison-content"><ComparisonTable comparisons={comparisons} baseline={baseline} candidate={candidate} /><ComparisonChart chartData={chartData} /></div>}
     </>}
   </section>

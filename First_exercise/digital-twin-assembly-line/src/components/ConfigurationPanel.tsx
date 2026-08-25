@@ -77,7 +77,7 @@ function ConfigurationPanel({ line, scenarioName, errors, onChange, onScenarioNa
       <div className="station-heading"><div><h3>Stations</h3><p>Arrange each work center in production sequence.</p></div><button className="button button-secondary button-small" type="button" onClick={addStation} disabled={line.stations.length >= 20} title={line.stations.length >= 20 ? 'Maximum 20 stations allowed' : undefined}><Plus size={16} /> Add station</button></div>
       <div className="station-list">
         {line.stations.map((station, index) => (
-          <div className="station-card" key={station.id}>
+          <div className="station-card" data-testid={`station-card-${index}`} key={station.id}>
             <div className="station-index">{String(index + 1).padStart(2, '0')}</div>
             <div className="station-fields">
               {(Object.keys(fieldLabels) as StationField[]).map((field) => (

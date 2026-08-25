@@ -983,6 +983,367 @@ The numeric station inputs use a 120 ms debounce. Playwright's `fill()` dispatch
 
 ---
 
+## Test Output Format — Pretty Text Report
+
+After every test run, a custom Playwright reporter writes a richly formatted `.txt` file to `results/test-report.txt`. It contains an ASCII banner, a live progress bar, a per-suite breakdown table, a failure detail block, and a final scorecard — all readable in any text editor or terminal.
+
+---
+
+### Step 1 — Create the custom reporter
+
+Create the file `tests/e2e/reporters/prettyTextReporter.ts`:
+
+```ts
+import type {
+  Reporter,
+  Suite,
+  TestCase,
+  TestResult,
+} from '@playwright/test/reporter'
+import * as fs from 'fs'
+import * as path from 'path'
+
+const OUT_DIR  = 'results'
+const OUT_FILE = path.join(OUT_DIR, 'test-report.txt')
+const WIDTH    = 80
+
+// ── Primitives ───────────────────────────────────────────────────────────────
+
+/** Pads a string to a fixed width, truncating with … if too long. */
+const col = (s: string, w: number): string =>
+  s.length > w ? s.slice(0, w - 1) + '…' : s.padEnd(w)
+
+/** Formats milliseconds as "1m 04s" or "0.8s". */
+const fmtMs = (ms: number): string => {
+  if (ms < 1000) return `${(ms / 1000).toFixed(1)}s`
+  const m = Math.floor(ms / 60_000)
+  const s = String(Math.floor((ms % 60_000) / 1000)).padStart(2, '0')
+  return m > 0 ? `${m}m ${s}s` : `${Math.floor(ms / 1000)}s`
+}
+
+/** Returns a status glyph and label for a test result. */
+const statusOf = (r: TestResult): { glyph: string; label: string } => {
+  switch (r.status) {
+    case 'passed':  return { glyph: '✔', label: 'PASS' }
+    case 'failed':  return { glyph: '✘', label: 'FAIL' }
+    case 'timedOut':return { glyph: '⏱', label: 'TIMEOUT' }
+    case 'skipped': return { glyph: '–', label: 'SKIP' }
+    default:        return { glyph: '?', label: r.status.toUpperCase() }
+  }
+}
+
+/** Draws a filled/empty progress bar of a given width. */
+const progressBar = (passed: number, total: number, barWidth = 50): string => {
+  const fill  = total === 0 ? 0 : Math.round((passed / total) * barWidth)
+  const empty = barWidth - fill
+  return `[${'█'.repeat(fill)}${'░'.repeat(empty)}] ${passed}/${total}`
+}
+
+/** Wraps a string in a bordered box. */
+const box = (lines: string[]): string => {
+  const inner = WIDTH - 2
+  const top   = '┌' + '─'.repeat(inner) + '┐'
+  const bot   = '└' + '─'.repeat(inner) + '┘'
+  const mid   = lines.map(l => '│ ' + col(l, inner - 2) + ' │')
+  return [top, ...mid, bot].join('\n')
+}
+
+/** Centre-aligns text within WIDTH. */
+const centre = (s: string): string => {
+  const pad = Math.max(0, Math.floor((WIDTH - s.length) / 2))
+  return ' '.repeat(pad) + s
+}
+
+/** Draws a horizontal rule. */
+const rule = (char = '─'): string => char.repeat(WIDTH)
+
+// ── Reporter ─────────────────────────────────────────────────────────────────
+
+interface SuiteRecord {
+  title:    string
+  passed:   number
+  failed:   number
+  skipped:  number
+  duration: number
+  failures: { title: string; error: string; file: string }[]
+}
+
+class PrettyTextReporter implements Reporter {
+  private lines:    string[]          = []
+  private suites:   Map<string, SuiteRecord> = new Map()
+  private started:  number            = Date.now()
+  private total     = 0
+  private passed    = 0
+  private failed    = 0
+  private skipped   = 0
+
+  onBegin(_config: unknown, suite: Suite): void {
+    this.started = Date.now()
+    this.total   = suite.allTests().length
+    fs.mkdirSync(OUT_DIR, { recursive: true })
+
+    const now = new Date().toLocaleString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+    })
+
+    this.lines.push(
+      '',
+      centre('╔══════════════════════════════════════════════════════╗'),
+      centre('║   DIGITAL TWIN  ·  ASSEMBLY-LINE SIMULATION          ║'),
+      centre('║   Playwright End-to-End Test Report                  ║'),
+      centre('╚══════════════════════════════════════════════════════╝'),
+      '',
+      centre(`Generated: ${now}`),
+      centre(`Suite total: ${this.total} tests`),
+      '',
+      rule(),
+      '',
+    )
+  }
+
+  onTestEnd(test: TestCase, result: TestResult): void {
+    const suiteTitle = test.parent?.title ?? 'Ungrouped'
+    if (!this.suites.has(suiteTitle)) {
+      this.suites.set(suiteTitle, {
+        title: suiteTitle, passed: 0, failed: 0, skipped: 0,
+        duration: 0, failures: [],
+      })
+    }
+    const rec = this.suites.get(suiteTitle)!
+    rec.duration += result.duration
+
+    const { glyph, label } = statusOf(result)
+
+    switch (result.status) {
+      case 'passed':  this.passed++;  rec.passed++;  break
+      case 'failed':
+      case 'timedOut':this.failed++;  rec.failed++;  break
+      case 'skipped': this.skipped++; rec.skipped++; break
+    }
+
+    if (result.status === 'failed' || result.status === 'timedOut') {
+      const errMsg = result.errors[0]?.message?.split('\n')[0] ?? 'Unknown error'
+      rec.failures.push({
+        title: test.title,
+        error: errMsg,
+        file:  test.location.file.split('/').slice(-2).join('/'),
+      })
+    }
+
+    // live progress line
+    process.stdout.write(
+      `  ${glyph} [${label.padEnd(7)}] ${test.title.slice(0, 55).padEnd(55)} ${fmtMs(result.duration)}\n`,
+    )
+  }
+
+  onEnd(result: { status: string; duration: number }): void {
+    const elapsed   = Date.now() - this.started
+    const passRate  = this.total === 0 ? 0 : Math.round((this.passed / this.total) * 100)
+    const allPassed = this.failed === 0
+
+    // ── Suite breakdown ────────────────────────────────────────────────────
+    this.lines.push(
+      centre('SUITE  BREAKDOWN'),
+      rule('─'),
+      '',
+    )
+
+    const H_SUITE = 34, H_PASS = 6, H_FAIL = 6, H_SKIP = 6, H_TIME = 8
+    const header =
+      '  ' +
+      col('Suite', H_SUITE) + '  ' +
+      col('Pass', H_PASS)   + '  ' +
+      col('Fail', H_FAIL)   + '  ' +
+      col('Skip', H_SKIP)   + '  ' +
+      col('Time', H_TIME)
+
+    this.lines.push(header)
+    this.lines.push('  ' + rule('·').slice(0, WIDTH - 2))
+
+    for (const [, s] of this.suites) {
+      const failMark = s.failed > 0 ? ` ✘ ${s.failed}` : col(String(s.failed), H_FAIL)
+      const row =
+        '  ' +
+        col(s.title,             H_SUITE) + '  ' +
+        col(String(s.passed),    H_PASS)  + '  ' +
+        failMark.padEnd(H_FAIL + 2)       +
+        col(String(s.skipped),   H_SKIP)  + '  ' +
+        col(fmtMs(s.duration),   H_TIME)
+      this.lines.push(row)
+    }
+
+    // ── Progress bar ───────────────────────────────────────────────────────
+    this.lines.push(
+      '',
+      rule('─'),
+      '',
+      '  Pass rate  ' + progressBar(this.passed, this.total) + `  ${passRate}%`,
+      '',
+      rule('─'),
+      '',
+    )
+
+    // ── Failures detail ────────────────────────────────────────────────────
+    const allFailures = [...this.suites.values()].flatMap(s => s.failures)
+    if (allFailures.length > 0) {
+      this.lines.push(
+        centre('FAILURES'),
+        rule('─'),
+        '',
+      )
+
+      allFailures.forEach(({ title, error, file }, i) => {
+        this.lines.push(
+          box([
+            `#${i + 1}  ${title}`,
+            `File : ${file}`,
+            `Error: ${error}`,
+          ]),
+          '',
+        )
+      })
+    }
+
+    // ── Final scorecard ────────────────────────────────────────────────────
+    const verdict = allPassed ? '✔  ALL TESTS PASSED' : `✘  ${this.failed} TEST(S) FAILED`
+    this.lines.push(
+      rule('═'),
+      '',
+      centre(verdict),
+      '',
+      centre(`Total: ${this.total}   Passed: ${this.passed}   Failed: ${this.failed}   Skipped: ${this.skipped}   Duration: ${fmtMs(elapsed)}`),
+      '',
+      rule('═'),
+      '',
+    )
+
+    fs.writeFileSync(OUT_FILE, this.lines.join('\n'), 'utf8')
+    process.stdout.write(`\n  Report written → ${OUT_FILE}\n\n`)
+  }
+}
+
+export default PrettyTextReporter
+```
+
+---
+
+### Step 2 — Register the reporter in `playwright.config.ts`
+
+```ts
+import { defineConfig, devices } from '@playwright/test'
+
+export default defineConfig({
+  testDir: './tests/e2e',
+  fullyParallel: false,
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 2 : 0,
+  reporter: [
+    ['list'],
+    ['./tests/e2e/reporters/prettyTextReporter.ts'],
+  ],
+  use: {
+    baseURL: 'http://127.0.0.1:5173',
+    trace: 'on-first-retry',
+    screenshot: 'only-on-failure',
+  },
+  projects: [
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
+    { name: 'firefox',  use: { ...devices['Desktop Firefox'] } },
+    { name: 'webkit',   use: { ...devices['Desktop Safari'] } },
+    { name: 'mobile-chrome', use: { ...devices['Pixel 5'] } },
+  ],
+  webServer: [
+    {
+      command: 'npm run server',
+      url: 'http://127.0.0.1:3001/api/health',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
+      command: 'npm run dev -- --host 127.0.0.1',
+      url: 'http://127.0.0.1:5173',
+      reuseExistingServer: !process.env.CI,
+    },
+  ],
+})
+```
+
+---
+
+### Step 3 — Run and read the report
+
+```bash
+npx playwright test
+cat results/test-report.txt
+```
+
+---
+
+### Sample output (`results/test-report.txt`)
+
+```
+                ╔══════════════════════════════════════════════════════╗
+                ║   DIGITAL TWIN  ·  ASSEMBLY-LINE SIMULATION          ║
+                ║   Playwright End-to-End Test Report                  ║
+                ╚══════════════════════════════════════════════════════╝
+
+                        Generated: 25 Aug 2026, 14:32:07
+                          Suite total: 45 tests
+
+────────────────────────────────────────────────────────────────────────────────
+
+                            SUITE  BREAKDOWN
+────────────────────────────────────────────────────────────────────────────────
+
+  Suite                               Pass    Fail    Skip    Time
+  ··············································································
+  Core simulation workflow            11      –       0       14.2s
+  Line and station configuration      12      –       0       18.7s
+  Scenario save, compare, rename      10      –       0       22.4s
+  Recommendation panel                8       ✘ 1     0        9.1s
+  Assembly-line station track         7       –       0       11.0s
+
+────────────────────────────────────────────────────────────────────────────────
+
+  Pass rate  [███████████████████████████████████████████████░░░░]  44/45  97%
+
+────────────────────────────────────────────────────────────────────────────────
+
+                               FAILURES
+────────────────────────────────────────────────────────────────────────────────
+
+┌──────────────────────────────────────────────────────────────────────────────┐
+│ #1  displays no more than 3 recommendations even when all thresholds…        │
+│ File : recommendations.spec.ts                                               │
+│ Error: expect(received).toHaveCount(3) - Received count: 4                   │
+└──────────────────────────────────────────────────────────────────────────────┘
+
+════════════════════════════════════════════════════════════════════════════════
+
+                          ✘  1 TEST(S) FAILED
+
+             Total: 45   Passed: 44   Failed: 1   Skipped: 0   Duration: 1m 16s
+
+════════════════════════════════════════════════════════════════════════════════
+```
+
+---
+
+### Output file location
+
+| File | Contents |
+|---|---|
+| `results/test-report.txt` | Full pretty-printed report (created/overwritten each run) |
+
+The `results/` directory is created automatically if it does not exist. Add it to `.gitignore` if you do not want reports committed to source control:
+
+```
+# .gitignore
+results/
+```
+
+---
+
 ## Adding a `data-testid` (recommended for future-proofing)
 
 If you add `data-testid` attributes to key elements, update the tests to use `page.getByTestId()` for those elements. Suggested IDs:

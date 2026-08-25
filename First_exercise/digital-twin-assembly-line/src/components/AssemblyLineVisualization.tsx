@@ -26,7 +26,7 @@ function AssemblyLineVisualization({ line, result }: AssemblyLineVisualizationPr
   return (
     <section className="line-section" aria-labelledby="line-heading">
       <div className="subsection-heading"><div><h3 id="line-heading">Assembly-line status</h3><span className="subsection-copy">Production sequence and station health</span></div><div className="status-legend"><span><i className="legend-dot normal" />Normal</span><span><i className="legend-dot high" />High</span><span><i className="legend-dot bottleneck" />Bottleneck</span></div></div>
-      <div className="line-track">
+      <div className="line-track" data-testid="line-track">
         {line.stations.map((station, index) => {
           const stationResult = result.stationResults.find((item) => item.stationId === station.id)
           if (!stationResult) return null
@@ -34,7 +34,7 @@ function AssemblyLineVisualization({ line, result }: AssemblyLineVisualizationPr
           const details = statusDetails[status]
           const StatusIcon = details.icon
           return (
-            <div className="line-node-wrap" key={station.id}>
+            <div className="line-node-wrap" data-testid={`line-node-${station.id}`} key={station.id}>
               <article className={`line-node node-${status}`}>
                 <div className="node-header"><span className="node-sequence">{String(index + 1).padStart(2, '0')}</span><StatusIcon size={17} /></div>
                 <h4>{station.name}</h4>

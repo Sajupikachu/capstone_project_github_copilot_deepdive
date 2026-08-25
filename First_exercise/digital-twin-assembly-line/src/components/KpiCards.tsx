@@ -22,9 +22,9 @@ function KpiCards({ line, result }: KpiCardsProps) {
   return (
     <section className="kpi-section" aria-labelledby="kpi-heading">
       <div className="subsection-heading"><h3 id="kpi-heading">Key performance indicators</h3><span>Latest run</span></div>
-      <div className="kpi-grid">
+      <div className="kpi-grid" data-testid="kpi-grid">
         {cards.map(({ label, value, unit, icon: Icon, tone }) => (
-          <article className={`kpi-card kpi-${tone}`} key={label}>
+          <article className={`kpi-card kpi-${tone}`} data-testid={`kpi-card-${label.toLowerCase().replaceAll(' ', '-')}`} key={label}>
             <div className="kpi-topline"><span>{label}</span><Icon size={17} /></div>
             <strong>{value}</strong>
             <small>{unit}</small>

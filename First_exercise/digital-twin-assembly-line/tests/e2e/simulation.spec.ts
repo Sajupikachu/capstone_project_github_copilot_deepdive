@@ -1,27 +1,28 @@
 import { expect, test } from '@playwright/test'
+import { clearAllScenarios } from './helpers/api.helpers'
+import { gotoApp, runSimulation, saveScenario, stationCard, uniqueName } from './helpers/simulation.helpers'
 
-test('runs a simulation, saves scenarios, and compares results', async ({ page }) => {
-  const suffix = Date.now().toString()
-  const baselineName = `Baseline E2E ${suffix}`
-  const improvementName = `Improved E2E ${suffix}`
-  await page.goto('/')
-  await expect(page.getByRole('heading', { name: 'Configure your line' })).toBeVisible()
+test.describe('Core simulation workflow', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearAllScenarios()
+    await gotoApp(page)
+  })
 
-  await page.getByRole('button', { name: 'Run simulation' }).click()
-  await expect(page.getByText('Key performance indicators')).toBeVisible()
-  await expect(page.locator('.kpi-section').getByText('Completed output')).toBeVisible()
+  test('runs a simulation, saves scenarios, and compares results', async ({ page }) => {
+    const baselineName = uniqueName('Baseline E2E')
+    const improvementName = uniqueName('Improved E2E')
+    await runSimulation(page)
+    await expect(page.getByTestId('kpi-card-completed-output')).toBeVisible()
 
-  await page.getByLabel('Scenario name').fill(baselineName)
-  await page.getByRole('button', { name: 'Save scenario' }).click()
+    await saveScenario(page, baselineName)
 
-  await page.getByLabel('Cycle time (sec)').nth(2).fill('45')
-  await page.getByRole('button', { name: 'Run simulation' }).click()
-  await expect(page.getByText('Simulation completed')).toBeVisible()
+    await stationCard(page, 2).getByLabel('Cycle time (sec)').fill('45')
+    await runSimulation(page)
 
-  await page.getByLabel('Scenario name').fill(improvementName)
-  await page.getByRole('button', { name: 'Save scenario' }).click()
-  await expect(page.getByRole('heading', { name: 'Compare scenarios' })).toBeVisible()
-  await expect(page.locator('.saved-scenarios').getByText(`${baselineName} baseline`)).toBeVisible()
-  await expect(page.locator('.saved-scenarios').getByText(improvementName)).toBeVisible()
-  await expect(page.locator('.comparison-table').getByText('Production loss')).toBeVisible()
+    await saveScenario(page, improvementName)
+    await expect(page.getByRole('heading', { name: 'Compare scenarios' })).toBeVisible()
+    await expect(page.getByTestId('saved-scenarios').getByText(`${baselineName} baseline`)).toBeVisible()
+    await expect(page.getByTestId('saved-scenarios').getByText(improvementName)).toBeVisible()
+    await expect(page.getByTestId('comparison-table').getByText('Production loss')).toBeVisible()
+  })
 })
